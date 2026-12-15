@@ -1,89 +1,76 @@
-# TCL 50C7K — Google TV cleanup
+# TCL C7K — personal Google TV setup
 
-A small, reversible debloat profile for the **TCL 50C7K**. It keeps the original Google TV home screen and is intended to leave the TV's normal family use intact.
+A small, reversible setup for the **50-inch TCL C7K**. It combines the CleanYourTV replacement launcher, optional AdGuard Private DNS on the TV itself, and a device-checked debloat profile.
 
-It does **not** install a replacement launcher, require root, or uninstall apps. It only disables the packages listed in [debloat.txt](debloat.txt).
+This repository is a personal configuration, not a claim that every C7K firmware build behaves identically. The TV has not yet been probed, so the debloat list is deliberately empty.
 
-## What stays working
+## What this setup is intended to keep working
 
-The profile deliberately leaves enabled:
+- Sky TV box and Fire Stick through the TV's HDMI inputs.
+- YouTube, Disney+, Netflix and Prime Video, when installed.
+- The TCL TV/input stack, remote, casting and firmware updates.
+- The original Google TV launcher as a fallback.
 
-- The original Google TV home screen and its launcher.
-- Sky TV box and Fire Stick HDMI inputs.
-- YouTube, Disney+, Netflix and Prime Video.
-- HDMI, tuner, remote-control and TV input services.
-- Google Cast and other casting services.
-- The TCL firmware-update service.
+The replacement launcher does not replace streaming apps or HDMI devices. It provides a simpler Home screen for launching installed apps and accessing TV inputs. HDMI switching must be checked on the actual TV before relying on it.
 
-The Fire Stick and Sky box are HDMI sources. Only connect to the **TV's** ADB address; do not connect to either HDMI device.
+## Before changing the TV
 
-## What changes
-
-The list targets TCL promotional content, background analytics/logging, retail-demo components and feedback/partner-install services.
-
-It is intentionally conservative. It does not remove Google's own Google TV recommendations or sponsored cards, and it cannot remove adverts shown inside streaming apps.
-
-## Device check
-
-The profile is based on the TCL C7K G08 platform, Google TV 14, reference firmware **UTT2.250416.001 AU02**. A 50C7K on that build has been used as the reference, but your individual TV has not yet been checked.
-
-Before applying anything, enable ADB debugging on the TV, accept its authorisation prompt, and confirm the model and firmware:
+1. Find the TV's IP address in its network settings.
+2. Enable ADB/network debugging in Developer options and accept the computer's authorisation prompt on the TV.
+3. From PowerShell at the repository root, install the Python requirements and identify the exact firmware:
 
 ```powershell
 $env:TV_HOST = "TV-IP-ADDRESS"
 py -3 -m venv tools\venv
 .\tools\venv\Scripts\python.exe -m pip install -r tools\requirements.txt
-& .\tools\venv\Scripts\python.exe -I .\tools\tv.py --probe
+.\tools\venv\Scripts\python.exe -I .\tools\tv.py --probe
 ```
 
-**Stop if the model, Android version or firmware differs from the reference above.** The package names and their behaviour need checking against the actual build first.
+Keep the complete probe output. Do not apply a debloat list based only on the model name. If the model, Android version or build differs from the community reference, package behaviour needs checking first.
 
-## Apply
+## Install the replacement launcher
 
-From the repository folder in PowerShell:
+Requirements: a JDK compatible with the Gradle project, Android SDK/platform tools, and the Python requirements above.
+
+Run the install script from the repository root:
 
 ```powershell
 $env:TV_HOST = "TV-IP-ADDRESS"
-.\tools\disable.ps1 .\debloat.txt
+.\launcher\build-and-install.ps1 -TvHost $env:TV_HOST -StockLauncher none
 ```
 
-The script records the original package states before making changes, checks that the current Home app and important TV input/Settings handlers are protected, then reads back the result. If it skips a package, leave it skipped. Do not use the `FORCE_*`, `TVINPUT_ALLOW` or `HANDLERS_ALLOW` overrides for this profile.
+**Keep `-StockLauncher none`.** It tells the installer not to disable the existing stock launcher. The script installs and starts CleanYourTV, then makes it the Home activity; the Google TV launcher package remains enabled as a fallback. Do not add `-InputKeyService` or `-HomeKeyService` on the first pass. Those remote-key helpers are optional and should only be considered after the normal remote behaviour has been tested.
 
-Packages are **disabled, not uninstalled**.
+After installation, check the launcher app grid and open each app the household uses. Open the launcher's Inputs menu and test the Sky box and Fire Stick. Also test the physical remote's Home, Back, Settings and Input buttons. If the Inputs menu does not switch sources correctly, use the TCL remote's original Input button and do not disable or debloat TCL input services.
 
-## Restore
+### Return to the stock home screen
 
-Use the same TV address and the same list:
+Use the TV's Settings to change the default Home app back to **Google TV Home** (the stock launcher). The stock launcher is intentionally left enabled by the install command above. If the TV's menus differ, stop and check before running any ADB recovery command; do not factory-reset as a first response.
 
-```powershell
-$env:TV_HOST = "TV-IP-ADDRESS"
-.\tools\restore.ps1 .\debloat.txt
+## Optional: AdGuard DNS on this TV only
+
+If the TCL firmware exposes Android's Private DNS setting, set the provider hostname to:
+
+```
+dns.adguard-dns.com
 ```
 
-The restore script uses the saved pre-change state, so packages that were already disabled before this cleanup stay disabled. Keep the recovery records in `~/.cleanyourtv/`; do not delete them.
+Look under the TV's Network/Internet settings for **Private DNS**. This changes DNS for the TCL TV only; it does not configure the router or the Fire Stick/Sky box connected by HDMI. If the setting is absent, leave DNS unchanged for now rather than guessing at hidden firmware settings.
 
-## Important exclusions
+AdGuard DNS can block many ad and tracking domains, but it is not a universal ad blocker. It cannot reliably remove ads delivered from the same domains as the content, including many YouTube ads. The replacement launcher removes the sponsored Google TV Home feed from the normal Home experience; DNS is a separate, optional layer.
 
-These are deliberately not in the active debloat list:
+## Debloating: intentionally on hold until the TV is identified
 
-- `com.google.android.apps.tv.launcherx` — the existing Google TV home.
-- `com.google.android.tungsten.setupwraith` — can own saved Wi-Fi networks.
-- `com.tcl.tv` and `com.tcl.tvinput` — TV, HDMI and input handling.
-- `com.tcl.partnercustomizer` and `com.tcl.channelplus` — left alone to avoid disrupting Google TV home customisation and TV channel integration.
-- `com.tcl.ttvs` — also provides firmware updates on the reference build.
-- Streaming, casting, remote and screensaver packages.
+`debloat.txt` is currently a placeholder. No package is approved for disabling yet. The community C7K profile is a reference, not proof that the same package names and dependencies exist on this particular TV.
 
-In particular, do not add Netflix, Prime Video, YouTube, Disney+, HDMI/input or launcher packages to the list.
-
-After applying, check Google TV Home, Sky, the Fire Stick, all four streaming apps, Settings and the remote. Reboot once and check them again. Turn ADB debugging off when finished.
+After the probe output is reviewed, add only packages confirmed on this exact firmware. Preserve the TCL TV/input packages, Google TV setup/network components, the stock launcher, streaming apps, casting and firmware-update components unless there is specific evidence that changing one is safe. Disable rather than uninstall, and retain a tested restore path.
 
 ## Files
 
-- `debloat.txt` — the only package list used by this profile.
-- `tools/disable.ps1` / `tools/disable.sh` — guarded apply scripts.
-- `tools/restore.ps1` / `tools/restore.sh` — restore the recorded state.
-- `tools/recovery.py` — records and rebuilds the restore plan.
-- `tools/tv.py` — ADB-over-TCP client.
-- `tools/requirements.txt` — Python dependencies.
+- `launcher/` — CleanYourTV Android TV launcher source and build/install scripts.
+- `tools/tv.py` — ADB-over-TCP probe and command client.
+- `tools/requirements.txt` — Python dependencies for the TV client.
+- `debloat.txt` — deliberately empty until the actual TV firmware is checked.
+- `docs/TROUBLESHOOTING.md` — setup cautions and recovery notes.
 
-The safety and ADB tooling is adapted from [CleanYourTV](https://github.com/Gathin23/cleanyourtv).
+The launcher source and its included assets retain their upstream licences. This fork is not affiliated with TCL, Google or the CleanYourTV upstream maintainer.
