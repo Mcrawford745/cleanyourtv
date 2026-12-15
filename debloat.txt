@@ -1,0 +1,33 @@
+# TCL 50C7K, G08 platform, Google TV 14.
+# Reference firmware: UTT2.250416.001 AU02. Verify the actual TV with tools/tv.py --probe first.
+# Disable only TCL promotional/analytics, retail-demo and feedback/partner-install components.
+# These packages are disabled for user 0, not uninstalled. Restore with tools/restore.ps1 debloat.txt.
+
+# TCL analytics, logging and account prompts
+com.tcl.logkit
+com.tcl.usercenter
+
+# TCL promotional content and push messages
+com.tcl.tv.tclhome_passive
+com.tcl.interactive
+com.tcl.messagebox
+com.tcl.waterfall.overseas
+
+# Retail demonstration
+com.tcl.exhibit
+com.tcl.esticker
+
+# Partner auto-install and feedback components
+android.autoinstalls.config.google.gtvpai
+com.google.android.partnersetup
+com.google.android.feedback
+com.android.tv.feedbackconsent
+
+# Intentionally kept enabled:
+# Google TV Home: com.google.android.apps.tv.launcherx
+# Wi-Fi setup/network ownership: com.google.android.tungsten.setupwraith
+# HDMI/TV inputs: com.tcl.tv, com.tcl.tvinput
+# Google TV home customisation and channel integration: com.tcl.partnercustomizer, com.tcl.channelplus
+# Firmware updates (also Samba TV ACR on the reference build): com.tcl.ttvs
+# Streaming: Netflix, Prime Video, YouTube, Disney+
+# Casting, remote, assistant and screensaver services.

@@ -560,7 +560,7 @@ def transfer_args(args):
 def screenshot_target(local):
     """Judge the file --screenshot saves to, and make the folder it needs, before the TV is opened.
 
-    Every page here hands out `--screenshot shots/01.png` - PROMPT.md, AGENTS.md, CONTRIBUTING.md - and
+    Every page here hands out `--screenshot shots/01.png` - project setup documentation - and
     the folder that does not exist yet was fixed for them in #364. Two other shapes a destination takes
     were judged nowhere: a folder of that name (`mkdir shots` and then `--screenshot shots`, or a name
     typed with its trailing separator) reached adb_shell's pull, which writes to the name it is given,
@@ -704,7 +704,7 @@ def screenshot(dev, local, keys=(), wait=0.0):
     # The pull is the other half of a capture, and it fails the way --pull's does: adb_shell opens the
     # local path before it asks the TV, so a dropped connection emptied the picture that was already
     # there - the one the reader was about to compare against - and ended in a traceback out of a
-    # command PROMPT.md, AGENTS.md and CONTRIBUTING.md all hand out. pull() answers that, and answers
+    # command project setup documentation all hand out. pull() answers that, and answers
     # it before this run says anything about a picture it did not get.
     if pull(dev, SHOT_REMOTE, local, announce=False) != 0:
         # What usually failed is the transport, so the capture nobody will read is worth one attempt

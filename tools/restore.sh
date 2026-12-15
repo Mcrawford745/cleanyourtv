@@ -3,7 +3,7 @@
 # packages that were already disabled stay disabled, Home goes back to the component that owned it,
 # and the animation scales go back to their recorded values. Pass the same list you ran disable with.
 #
-# Usage: TV_HOST=192.168.1.50 tools/restore.sh examples/xiaomi-mi-tv-4a/debloat.txt [stock.launcher.package]
+# Usage: TV_HOST=192.168.1.50 tools/restore.sh debloat.txt [stock.launcher.package]
 #
 # Exit status: 0 the recorded states are back; 1 the restore did not finish, or the TV read back a package
 # still disabled or another Home; 2 the command line is not a
@@ -71,7 +71,7 @@ else
   case "$LIST" in /* | [A-Za-z]:/*) ;; *) LIST="$(pwd -W 2>/dev/null || pwd)/$LIST" ;; esac
 fi
 cd "$(dirname "$0")/.."
-STOCK="${2:-com.google.android.tvlauncher}"
+STOCK="${2:-com.google.android.apps.tv.launcherx}"
 PY=tools/venv/bin/python
 [ -x "$PY" ] || PY=tools/venv/Scripts/python.exe
 export MSYS_NO_PATHCONV=1

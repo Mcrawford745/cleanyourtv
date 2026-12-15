@@ -33,7 +33,7 @@ $overrideCost = [ordered]@{
     FORCE_SETUPWRAITH = 'setupwraith is disabled even if it owns the saved Wi-Fi network'
     FORCE_HOME = 'the Home guard is skipped'
     TVINPUT_ALLOW = 'input-driver packages are disabled even if they ask for TV_INPUT_HARDWARE'
-    HANDLERS_ALLOW = 'input and Settings handlers are disabled even if the launcher needs them'
+    HANDLERS_ALLOW = 'input and Settings handlers are disabled even if the TV needs them'
 }
 foreach ($name in $overrideCost.Keys) {
     $value = [Environment]::GetEnvironmentVariable($name)
@@ -149,13 +149,13 @@ if (-not $forceHome -and $pkgs.Count -gt 0) {
             $found = Read-HomeLaunchers
             $others = @(@($found.Launchers) | Where-Object { $_ -ne $homePkg -and $pkgs -notcontains $_ })
             if (-not $found.Ok -or $others.Count -eq 0) {
-                Write-Warning "Skipping ${homePkg}: it owns Home, and no other app that can answer Home is installed and staying enabled. Make the new launcher Home first (launcher\build-and-install.ps1), then run this list again to disable the old one; or set `$env:FORCE_HOME=1 if you can still reach the TV."
+                Write-Warning "Skipping ${homePkg}: it owns Home, and no other app that can answer Home is installed and staying enabled. This profile keeps the existing Google TV Home. Remove the package from debloat.txt; do not bypass the Home guard."
                 $pkgs = @($pkgs | Where-Object { $_ -ne $homePkg })
             } elseif ($found.SetupAnswers -and $pkgs -notcontains $setup) {
                 # Same as disable.sh (#1573): setupwraith answers HOME ahead of an installed launcher and
                 # stays enabled (not listed, or skipped above for the Wi-Fi network), so with the owner
                 # disabled Home goes to its RecoveryActivity, not to the other launcher.
-                Write-Warning "Skipping ${homePkg}: it owns Home, and $setup stays enabled and answers Home ahead of the other launchers here, so with $homePkg disabled Home would go to its RecoveryActivity, the black screen system_server can crash-loop on (docs\TROUBLESHOOTING.md). Make the new launcher Home first (launcher\build-and-install.ps1), or disable setupwraith in the same run (if it was skipped for the Wi-Fi network, forget the network and join it again in Settings > Network & Internet), then run this list again; or set `$env:FORCE_HOME=1 if you can still reach the TV."
+                Write-Warning "Skipping ${homePkg}: it owns Home, and $setup stays enabled and answers Home ahead of the other launchers here, so with $homePkg disabled Home would go to its RecoveryActivity, the black screen system_server can crash-loop on (docs\TROUBLESHOOTING.md). Leave the existing Google TV Home and setupwraith enabled. Remove the package from debloat.txt; do not bypass this safety check."
                 $pkgs = @($pkgs | Where-Object { $_ -ne $homePkg })
             }
         }
@@ -168,7 +168,7 @@ if (-not $forceHome -and $pkgs.Count -gt 0) {
             $others = @(@($found.Launchers) | Where-Object { $pkgs -notcontains $_ })
             if ($listed.Count -gt 0 -and $others.Count -eq 0) {
                 foreach ($p in $listed) {
-                    Write-Warning "Skipping ${p}: Home has no default, and once the list is applied no other app could answer Home. Make the new launcher Home first, or set `$env:FORCE_HOME=1."
+                    Write-Warning "Skipping ${p}: Home has no default, and once the list is applied no other app could answer Home. This profile keeps the existing Google TV Home; remove it from the list."
                     $pkgs = @($pkgs | Where-Object { $_ -ne $p })
                 }
             }
@@ -184,7 +184,7 @@ if (-not $forceHome -and $pkgs.Count -gt 0) {
     # Neither query named Home, so the guard could only go by the apps that answer Home. Say so (disable.sh, #795).
     if (-not $homePkg -and $pkgs.Count -gt 0) {
         $why = if ($homeChooser) { 'Home has no default on this TV (resolve-activity answered "android", the chooser), so the Home guard went by the apps that answer Home instead.' } else { 'Could not tell which app owns Home on this TV, so the Home guard went by the apps that answer Home instead: neither "cmd package resolve-activity" (added in Android 7) nor "dumpsys activity" named one.' }
-        Write-Warning "$why Check by hand that the list does not hold your launcher before running it: the replacement launcher needs Android 8.0 (minSdk 26), so on an older set the stock launcher is the only Home there is, and a set with no recovery has no way back (#795)."
+        Write-Warning "$why Check that the list does not include the existing Google TV launcher. This profile does not install a replacement launcher."
     }
 }
 # Same as disable.sh (#321): a package that asks for android.permission.TV_INPUT_HARDWARE is the software
@@ -257,7 +257,7 @@ if (-not $handlersAllow -and $pkgs.Count -gt 0) {
     $checked = $LASTEXITCODE -eq 0
     $ErrorActionPreference = 'Stop'
     if (-not $checked) {
-        Write-Warning 'Could not check which listed packages open the TV''s inputs and Settings (tv.py failed). After this run, open an HDMI input and Settings from the launcher before you put the remote down.'
+        Write-Warning 'Could not check which listed packages open the TV''s inputs and Settings (tv.py failed). After this run, open an HDMI input and Settings from Google TV Home before you put the remote down.'
     } else {
         # `@()` so an empty or one-line answer is still an array: IndexOf throws on $null.
         $lines = @($handlers | ForEach-Object { $_.Trim() })
@@ -278,7 +278,7 @@ if (-not $handlersAllow -and $pkgs.Count -gt 0) {
             $p = $Matches[1]
             if ($pkgs -notcontains $p) { continue }
             if ($split -lt 0 -or $i -lt $split) {
-                Write-Warning "Skipping ${p}: the TV opens its HDMI/AV inputs and channels with it, so with it disabled the launcher's input tiles do nothing. Set `$env:HANDLERS_ALLOW=1 to disable it anyway."
+                Write-Warning "Skipping ${p}: the TV opens its HDMI/AV inputs and channels with it, so with it disabled TV inputs may stop working. Do not bypass this safety check."
             } else {
                 Write-Warning "Skipping ${p}: the TV opens Settings with it, so with it disabled Settings does not open (and with it the way back to Developer options). Set `$env:HANDLERS_ALLOW=1 to disable it anyway."
             }

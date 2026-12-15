@@ -20,7 +20,7 @@ half-applied list must not record the broken state as the original. The TV is th
 reached at, so a set that takes a new address gets a new record: save() warns when a record under
 another address still holds, as enabled, a package it just found disabled (#2139), and --commands,
 finding none at this address, names the records for the same list under the others before it prints
-the batch that enables every listed package. A later run, and check.py --fix,
+the batch that enables every listed package. A later run, and automated repair,
 only add the names the list gained since then, with their state before this list disabled them, and
 record a package that was absent then and is installed and enabled now as enabled.
 
@@ -48,20 +48,20 @@ SETTINGS = ("window_animation_scale", "transition_animation_scale", "animator_du
 # What a save that never asked the TV anything adds after tv.py's sentence: exit 2 is that shape, 1 is
 # a save that read the TV and then failed (see reach()).
 NOTHING_RECORDED = "Nothing was recorded and nothing was sent to the TV."
-# This project's own launcher. When it already owned Home before debloating while the stock launcher
+# The custom launcher case is retained for compatibility with existing recovery records. When it owned Home before debloating while the stock launcher
 # was on, restoring Home to it would leave the stock launcher's Home unused, so restore goes back to the
 # stock one instead. When the stock launcher was already off then, this launcher keeps Home (#1714).
 CUSTOM_LAUNCHER = "com.gathin.tvhome"
 # The stock launchers launcher/build-and-install.sh knows (its KNOWN_STOCK_LAUNCHERS). save() records
 # the state of each one installed, listed or not, so restore turns one back on only when it was on
-# before cleanup (#1714). tests/test_restore_stock_launcher.py keeps the two lists in step.
+# before cleanup (#1714). the restore safety checks keeps the two lists in step.
 STOCK_LAUNCHERS = ("com.google.android.tvlauncher", "com.google.android.apps.tv.launcherx",
                    "com.google.android.leanbacklauncher", "com.mitv.tvhome",
                    "com.droidlogic.mboxlauncher")
 # What answers HOME without being a launcher, the cases disable.sh, disable.ps1 and check.py skip too:
 # the setup wizards and the settings apps (on Google TV, setupwraith's .RecoveryActivity takes Home and
 # system_server crash-loops on it), a vendor's FallbackHome, the placeholder a TCL or a Xiaomi shows
-# when no launcher is enabled, and a factory-test app. tests/test_recovery_home_not_a_launcher.py
+# when no launcher is enabled, and a factory-test app. the Home safety checks
 # keeps the copies in step.
 NOT_LAUNCHERS = {"com.google.android.tungsten.setupwraith", "com.android.tv.settings",
                  "com.android.settings", "com.android.provision"}
@@ -74,7 +74,7 @@ VERSION = 1
 # exception, since tested lists turn them off and no TV feature uses them. Ext services and ext shared
 # also ship under AOSP's bare names, android.ext.services and android.ext.shared (#1711: an OBE R3
 # Ultra, a CVTE SMART_TV and a MIBOX4 list them that way). disable.sh and disable.ps1
-# carry the same two patterns (tests/test_core_packages.py keeps the three in step).
+# carry the same two patterns (the package safety checks keeps the three in step).
 # The TV middleware too: com.cltv.mal (a Haier H50H5F looped with it off, #1578), com.mediatek.tis, tv.service, tv.agent.
 # Protect the exact SDK sandbox package (#2557); the reported boot-failure cause is unconfirmed.
 # And com.android.location.fused: a TCL 43S5400A (V325) boot-looped into recovery with only it off (#2803).
@@ -104,7 +104,7 @@ def read_list(path):
         data = Path(path).read_bytes()
     except OSError as e:
         raise SystemExit(f"could not read {path} ({e.strerror or e}). Nothing was sent to the TV: "
-                         f"pass the debloat list, e.g. examples/<your tv>/debloat.txt")
+                         f"pass the debloat list, e.g. debloat.txt")
     # UTF-16 is what a Windows editor's "Unicode" save and PowerShell 5.1's `>` write, BOM included.
     # Decoded as UTF-8 it is NULs and replacement characters, so the first line came back as
     # "not a package name: '<U+FFFD>'" - naming a package when the encoding is what the reader has to
@@ -562,8 +562,8 @@ def save(list_path, host):
     home_package = home.split("/", 1)[0] if home else None
     targets = packages + ([home_package] if home_package and home_package not in packages else [])
     # So may an installed stock launcher: undo needs its state from before, so that it turns it back
-    # on only when it was on (#1714). One the factory had disabled (examples/verizon-stream-tv), or
-    # that launcher/build-and-install.sh had disabled before this list, is recorded as disabled and
+    # on only when it was on (#1714). One the factory had disabled (a prior device profile), or
+    # that a previous configuration had disabled before this list, is recorded as disabled and
     # stays off.
     targets += [name for name in STOCK_LAUNCHERS if name in installed and name not in targets]
     # A Home that is no launcher (setupwraith's recovery screen, a FallbackHome, a factory test) is not
@@ -655,7 +655,7 @@ def restore_commands(list_path, stock, host):
             commands.append(f"pm enable {stock}")
         commands.append(f"cmd package set-home-activity --user 0 $(cmd package resolve-activity "
                         f"--brief -a android.intent.action.MAIN -c android.intent.category.HOME "
-                        f"{stock or 'com.google.android.tvlauncher'} | tail -n 1)")
+                        f"{stock or 'com.google.android.apps.tv.launcherx'} | tail -n 1)")
         commands.extend(f"settings put global {key} 1.0" for key in SETTINGS)
         commands.append("pm list packages -d")
         return commands
@@ -674,7 +674,7 @@ def restore_commands(list_path, stock, host):
     # record holds as disabled was off before this list (the factory, or launcher/build-and-install.sh
     # before the list), and one it does not hold at all (a record taken before save() noted the stock
     # launchers) cannot be said to have been on, so neither is turned on here.
-    fallback = stock or "com.google.android.tvlauncher"
+    fallback = stock or "com.google.android.apps.tv.launcherx"
     fallback_state = states.get(fallback)
 
     home = record.get("home")
@@ -755,7 +755,7 @@ def main():
                              f"{NO_ADDRESS}\n"
                              "Nothing was sent to the TV.\n")
             return 2
-        stock = args[2] if len(args) == 3 else "com.google.android.tvlauncher"
+        stock = args[2] if len(args) == 3 else "com.google.android.apps.tv.launcherx"
         for command in restore_commands(args[1], stock, host):
             print(command)
         return 0

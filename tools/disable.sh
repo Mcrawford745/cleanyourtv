@@ -2,7 +2,7 @@
 # Disable every package listed in a debloat file on the TV (one package per line, # comments allowed).
 # Packages are disabled for user 0, never uninstalled. Undo with tools/restore.sh <same file>.
 #
-# Usage: TV_HOST=192.168.1.50 tools/disable.sh examples/xiaomi-mi-tv-4a/debloat.txt
+# Usage: TV_HOST=192.168.1.50 tools/disable.sh debloat.txt
 set -euo pipefail
 # The name checks below use ASCII ranges such as [A-Za-z]. In a Turkish locale GNU grep and sed leave
 # i and I out of those ranges (dotted and dotless i), so every name with an i was refused and the
@@ -139,7 +139,7 @@ fi
 
 # On firmware with ro.adb.secure=0, port 5555 gives a shell to any device on the network without the
 # "Allow" prompt. An empty value counts too: on a debug (userdebug or eng) build, and on Android 4.4,
-# adbd reads a missing ro.adb.secure as 0, and sets in examples/ give a shell that way (#1720). Read it
+# adbd reads a missing ro.adb.secure as 0, and package profiles can give a shell that way (#1720). Read it
 # now and say so once the list is done; a failed read only skips the note, so it is kept apart from an
 # empty answer.
 ADB_SECURE="$("$PY" -I tools/tv.py "getprop ro.adb.secure" 2>/dev/null | tr -d '[:space:]')" || ADB_SECURE="unread"
@@ -226,17 +226,17 @@ if [ -z "${FORCE_HOME:-}" ] && [ -n "$PKGS" ]; then
       fi
       if [ -z "$OTHERS" ]; then
         echo "Skipping $HOME_PKG: it owns Home, and no other app that can answer Home is installed and" >&2
-        echo "staying enabled. Make the new launcher Home first (launcher/build-and-install.sh), then run" >&2
-        echo "this list again to disable the old one; or set FORCE_HOME=1 if you can still reach the TV." >&2
+        echo "staying enabled. This profile keeps the existing Google TV Home. Remove the package from debloat.txt, then run" >&2
+        echo "this list again. Do not bypass the Home safety check." >&2
         drop_pkg "$HOME_PKG"
       elif [ -n "$SETUP_HOME" ]; then
         echo "Skipping $HOME_PKG: it owns Home, and $SETUP stays enabled and answers Home" >&2
         echo "ahead of the other launchers here, so with $HOME_PKG disabled Home would go to its" >&2
         echo "RecoveryActivity, the black screen system_server can crash-loop on (docs/TROUBLESHOOTING.md)." >&2
-        echo "Make the new launcher Home first (launcher/build-and-install.sh), or disable setupwraith in" >&2
-        echo "the same run (if it was skipped for the Wi-Fi network, forget the network and join it again" >&2
-        echo "in Settings > Network & Internet), then run this list again; or set FORCE_HOME=1 if you can" >&2
-        echo "still reach the TV." >&2
+        echo "Leave the existing Google TV Home and setupwraith enabled. Remove this package from" >&2
+        echo "debloat.txt and run the list again. Do not bypass this safety check (if setupwraith owns Wi-Fi," >&2
+        echo "leave it enabled and do not disable it)." >&2
+        echo "" >&2
         drop_pkg "$HOME_PKG"
       fi
     fi
@@ -250,7 +250,7 @@ if [ -z "${FORCE_HOME:-}" ] && [ -n "$PKGS" ]; then
       if [ -n "$LISTED" ] && [ -z "$OTHERS" ]; then
         for p in $LISTED; do
           echo "Skipping $p: Home has no default, and once the list is applied no other app could" >&2
-          echo "answer Home. Make the new launcher Home first, or set FORCE_HOME=1." >&2
+          echo "answer Home. This profile keeps the existing Google TV Home; remove it from the list." >&2
           drop_pkg "$p"
         done
       fi
@@ -276,8 +276,8 @@ if [ -n "$PKGS" ] && [ -z "$HOME_PKG" ] && [ -z "${FORCE_HOME:-}" ]; then
     echo 'Home instead: neither "cmd package resolve-activity" (added in Android 7) nor "dumpsys activity"' >&2
     echo 'named one.' >&2
   fi
-  echo 'Check by hand that the list does not hold your launcher before running it. The replacement' >&2
-  echo 'launcher needs Android 8.0 (minSdk 26), so on an older set the stock launcher is the only Home' >&2
+  echo 'Check that the list does not include the existing Google TV launcher. This profile does not install a' >&2
+  echo 'replacement launcher. The stock launcher must remain enabled; on this TV it is the only Home' >&2
   echo 'there is: disabled, it leaves nothing to start, and a set with no recovery has no way back (#795).' >&2
 fi
 
@@ -358,7 +358,7 @@ if [ -n "$PKGS" ] && [ -z "${TVINPUT_ALLOW:-}" ]; then
       echo "input at all. What settles it is which packages actually serve the input service:" >&2
       echo "  pm query-services --components -a android.media.tv.TvInputService" >&2
       echo "If $p is absent from that list it is a false positive on your set, as a MediaTek USB media" >&2
-      echo "player turned out to be (examples/cecotec-shandao). Check every input after a reboot before" >&2
+      echo "player turned out to be. Check every input after a reboot before" >&2
       echo "trusting it, then set TVINPUT_ALLOW=1 to disable it." >&2
       PKGS="$(printf '%s\n' "$PKGS" | grep -vxF "$p" || true)"
     done
@@ -392,12 +392,12 @@ if [ -n "$PKGS" ] && [ -z "${HANDLERS_ALLOW:-}" ]; then
     if [ -z "$SETTINGS_APPS" ]; then
       echo "Could not check which listed packages open the TV's inputs and Settings: the query" >&2
       echo "answered with nothing at all (this firmware may have no 'cmd'). After this run, open an" >&2
-      echo "HDMI input and Settings from the launcher before you put the remote down." >&2
+      echo "HDMI input and Settings from Google TV Home before you put the remote down." >&2
     fi
     for p in $INPUT_APPS; do
       printf '%s\n' "$PKGS" | grep -xF "$p" >/dev/null || continue
       echo "Skipping $p: the TV opens its HDMI/AV inputs and channels with it, so with it disabled the" >&2
-      echo "launcher's input tiles do nothing. Set HANDLERS_ALLOW=1 to disable it anyway." >&2
+      echo "TV inputs may stop working. Do not bypass this safety check." >&2
       PKGS="$(printf '%s\n' "$PKGS" | grep -vxF "$p" || true)"
     done
     for p in $SETTINGS_APPS; do
