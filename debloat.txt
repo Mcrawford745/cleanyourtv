@@ -1,0 +1,9 @@
+# TCL 50C7K / C7K — package list intentionally not populated yet.
+#
+# First capture the actual TV identity and firmware with:
+#   tools/tv.py --probe
+#
+# Do not copy the community example package list blindly. Populate this file only after
+# confirming package presence and behaviour on this exact TV firmware. Keep changes
+# reversible (disable, never uninstall) and preserve TCL input/TV, stock Home, streaming,
+# casting, setup/network and firmware-update components unless specifically verified.
